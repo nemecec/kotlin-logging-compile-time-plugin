@@ -20,6 +20,9 @@ jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
+    # Temporary: CodeQL v2.27.6 only supports Kotlin < 2.4.30 (Kotlin 2.5.0 support was merged upstream
+    # on 2026-12-02 and is not yet in a released CodeQL bundle). Remove once CodeQL supports 2.5.0.
+    continue-on-error: ${{ matrix.language == 'java-kotlin' }}
     permissions:
       security-events: write
       contents: read
