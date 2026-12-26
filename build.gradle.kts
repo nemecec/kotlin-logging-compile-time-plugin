@@ -37,6 +37,11 @@ allprojects {
         useVersion("1.86")
         because("GHSA-cj8j-37rh-8475, GHSA-c3fc-8qff-9hwx, GHSA-wg6q-6289-32hp, GHSA-qp49-qgx5-5m26, GHSA-9pwp-9qqc-pr26")
       }
+      if (requested.group == "com.google.guava" && requested.name == "guava") {
+        // auto-service, the kapt annotation processor, pins 32.0.1-jre.
+        useVersion("33.7.2-jre")
+        because("GHSA-xxph-c9ww-hj94")
+      }
       if (requested.group == "org.freemarker" && requested.name == "freemarker") {
         // Dokka's generator runtime pins 2.3.32.
         useVersion("2.3.35")
