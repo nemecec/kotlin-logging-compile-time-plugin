@@ -1,9 +1,5 @@
 package dev.nemecec.kotlinlogging.compiletimeplugin
 
-import com.javiersc.kotlin.compiler.extensions.ir.createIrBlockBody
-import com.javiersc.kotlin.compiler.extensions.ir.createIrFunctionExpression
-import com.javiersc.kotlin.compiler.extensions.ir.createLambdaIrSimpleFunction
-import com.javiersc.kotlin.compiler.extensions.ir.toIrConstructorCall
 import org.jetbrains.kotlin.backend.common.FileLoweringPass
 import org.jetbrains.kotlin.backend.common.IrElementTransformerVoidWithContext
 import org.jetbrains.kotlin.backend.common.extensions.DeclarationFinder
@@ -38,6 +34,7 @@ import org.jetbrains.kotlin.ir.expressions.IrFunctionAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrMemberAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrStatementOrigin
+import org.jetbrains.kotlin.ir.expressions.impl.IrFunctionExpressionImpl
 import org.jetbrains.kotlin.ir.expressions.impl.IrGetValueImpl
 import org.jetbrains.kotlin.ir.symbols.IrSimpleFunctionSymbol
 import org.jetbrains.kotlin.ir.symbols.IrSymbol
@@ -522,7 +519,9 @@ class KotlinLoggingIrGenerationExtension(
           setRegularArgument(1, loggingCallExpressions.markerExpression)
           setRegularArgument(
             2,
-            createIrFunctionExpression(
+            IrFunctionExpressionImpl(
+              startOffset = UNDEFINED_OFFSET,
+              endOffset = UNDEFINED_OFFSET,
               type = typesHelper.eventBuilderLambdaType,
               function =
                 with(context) {
@@ -548,27 +547,10 @@ class KotlinLoggingIrGenerationExtension(
                       )
                     returnType = typesHelper.unitType
                     parent = currentDeclarationParent!!
-                    body = createIrBlockBody {
-                      statements.add(
-                        builder.irCall(typesHelper.setMessageFunction.owner).apply {
-                          dispatchReceiver =
-                            IrGetValueImpl(
-                              startOffset = UNDEFINED_OFFSET,
-                              endOffset = UNDEFINED_OFFSET,
-                              symbol = extensionReceiverValueParameter!!.symbol,
-                            )
-                          setRegularArgument(
-                            0,
-                            loggingCallExpressions.messageExpression.reassignParent(
-                              currentDeclarationParent!!,
-                              this@createLambdaIrSimpleFunction,
-                            ),
-                          )
-                        }
-                      )
-                      if (loggingCallExpressions.causeExpression != null) {
+                    body =
+                      irFactory.createBlockBody(UNDEFINED_OFFSET, UNDEFINED_OFFSET).apply {
                         statements.add(
-                          builder.irCall(typesHelper.setCauseFunction.owner).apply {
+                          builder.irCall(typesHelper.setMessageFunction.owner).apply {
                             dispatchReceiver =
                               IrGetValueImpl(
                                 startOffset = UNDEFINED_OFFSET,
@@ -577,15 +559,33 @@ class KotlinLoggingIrGenerationExtension(
                               )
                             setRegularArgument(
                               0,
-                              loggingCallExpressions.causeExpression.reassignParent(
+                              loggingCallExpressions.messageExpression.reassignParent(
                                 currentDeclarationParent!!,
                                 this@createLambdaIrSimpleFunction,
                               ),
                             )
                           }
                         )
+                        if (loggingCallExpressions.causeExpression != null) {
+                          statements.add(
+                            builder.irCall(typesHelper.setCauseFunction.owner).apply {
+                              dispatchReceiver =
+                                IrGetValueImpl(
+                                  startOffset = UNDEFINED_OFFSET,
+                                  endOffset = UNDEFINED_OFFSET,
+                                  symbol = extensionReceiverValueParameter!!.symbol,
+                                )
+                              setRegularArgument(
+                                0,
+                                loggingCallExpressions.causeExpression.reassignParent(
+                                  currentDeclarationParent!!,
+                                  this@createLambdaIrSimpleFunction,
+                                ),
+                              )
+                            }
+                          )
+                        }
                       }
-                    }
                   }
                 },
               origin = IrStatementOrigin.LAMBDA,
